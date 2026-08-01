@@ -601,7 +601,11 @@ module fx68k(
 			if( tvnLatch == TVN_SPURIOUS)
 				tvnMux = {9'b0, 5'd24, 2'b00};
 			else if( tvnLatch == TVN_AUTOVEC)
-				tvnMux = {9'b0, 2'b11, pswI, 2'b00};				// Set TVN PLA decoder
+				// Autovector number is 24 + the accepted incoming level.  The
+				// current mask can still be the pre-exception value here (for
+				// example STOP #$2300 followed by level 4), so using pswI
+				// would select the wrong vector before Nanod_inl2psw commits it.
+				tvnMux = {9'b0, 2'b11, inl, 2'b00};
 			else if( tvnLatch == TVN_INTERRUPT)
 				tvnMux = {6'b0, Ird[7:0], 2'b00};					// Interrupt vector was read and transferred to IRD
 			else
