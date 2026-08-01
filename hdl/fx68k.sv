@@ -412,7 +412,6 @@ module fx68k(
 		
 	// IPL interface
 	reg [2:0] inl;							// Int level latch
-	reg updIll;
 	reg prevNmi;
 	
 	wire nmi = (iIpl == 3'b111);
@@ -445,12 +444,12 @@ module fx68k(
 		
 		if( Clks.extReset) begin
 			inl <= '1;
-			updIll <= 1'b0;
 		end
-		else if( enT4)
-			updIll <= microLatch[0];		// Update on any IRC->IR
-		else if( enT1 & updIll)
-			inl <= iIpl;					// Timing is correct.
+		// Keep the level that actually made the interrupt pending. Generic
+		// IRC-to-IR updates could leave IRQ4 using a stale IRQ2 level, making the
+		// new SR mask and autovector disagree until the stack was corrupted.
+		else if( Clks.enPhi2 & iplStable & ((nmi & ~prevNmi) | iplComp))
+			inl <= iIpl;
 			
 		// Spurious interrupt, BERR on Interrupt Ack.
 		// Autovector interrupt. VPA on IACK.
